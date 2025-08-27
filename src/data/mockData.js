@@ -1,0 +1,401 @@
+// Datos mock para el sistema de gestión de conferencias
+
+// Mock data para ponentes
+export const mockPonentes = [
+  {
+    id: 1,
+    cedula: '12345678',
+    nombre: 'Dr. Juan Carlos',
+    apellido: 'Pérez García',
+    email: 'juan.perez@universidad.edu',
+    telefono: '+34 600 123 456',
+    especialidad: 'Inteligencia Artificial',
+    biografia: 'Doctor en Ciencias de la Computación con más de 15 años de experiencia en IA y Machine Learning.',
+    institucion: 'Universidad Complutense de Madrid',
+    cargo: 'Profesor Titular',
+    pais: 'España',
+    experiencia_anos: 15,
+    conferencias_impartidas: 48,
+    idiomas: 'Español, Inglés, Francés',
+    disponible: true,
+    tarifa_por_evento: 2500,
+    fecha_registro: '2024-01-15'
+  },
+  {
+    id: 2,
+    cedula: '87654321',
+    nombre: 'Dra. María Elena',
+    apellido: 'Rodríguez López',
+    email: 'maria.rodriguez@tech.com',
+    telefono: '+52 55 987 654',
+    especialidad: 'Desarrollo Web',
+    biografia: 'Ingeniera de Software especializada en tecnologías web modernas y arquitectura de sistemas.',
+    institucion: 'Instituto Tecnológico de México',
+    cargo: 'Directora de Tecnología',
+    pais: 'México',
+    experiencia_anos: 12,
+    conferencias_impartidas: 32,
+    idiomas: 'Español, Inglés',
+    disponible: true,
+    tarifa_por_evento: 2000,
+    fecha_registro: '2024-02-10'
+  },
+  {
+    id: 3,
+    cedula: '11223344',
+    nombre: 'Dr. Robert',
+    apellido: 'Johnson Smith',
+    email: 'robert.johnson@mit.edu',
+    telefono: '+1 617 253 1000',
+    especialidad: 'Ciberseguridad',
+    biografia: 'Experto en seguridad informática y criptografía con publicaciones en revistas de alto impacto.',
+    institucion: 'MIT - Massachusetts Institute of Technology',
+    cargo: 'Profesor Asociado',
+    pais: 'Estados Unidos',
+    experiencia_anos: 18,
+    conferencias_impartidas: 56,
+    idiomas: 'Inglés, Alemán',
+    disponible: false,
+    tarifa_por_evento: 3500,
+    fecha_registro: '2024-01-08'
+  },
+  {
+    id: 4,
+    cedula: '55667788',
+    nombre: 'Dra. Ana Sofía',
+    apellido: 'Mendoza Ruiz',
+    email: 'ana.mendoza@unisabana.edu.co',
+    telefono: '+57 1 861 5555',
+    especialidad: 'Ciencia de Datos',
+    biografia: 'Doctora en Estadística aplicada con experiencia en análisis de big data y machine learning.',
+    institucion: 'Universidad de La Sabana',
+    cargo: 'Investigadora Senior',
+    pais: 'Colombia',
+    experiencia_anos: 10,
+    conferencias_impartidas: 28,
+    idiomas: 'Español, Inglés, Portugués',
+    disponible: true,
+    tarifa_por_evento: 1800,
+    fecha_registro: '2024-03-22'
+  },
+  {
+    id: 5,
+    cedula: '99887766',
+    nombre: 'Dr. Alessandro',
+    apellido: 'Bianchi',
+    email: 'alessandro.bianchi@polimi.it',
+    telefono: '+39 02 2399 9999',
+    especialidad: 'IoT y Robótica',
+    biografia: 'Ingeniero especializado en Internet de las Cosas y sistemas robóticos autónomos.',
+    institucion: 'Politecnico di Milano',
+    cargo: 'Profesor Ordinario',
+    pais: 'Italia',
+    experiencia_anos: 14,
+    conferencias_impartidas: 41,
+    idiomas: 'Italiano, Inglés, Español',
+    disponible: true,
+    tarifa_por_evento: 2200,
+    fecha_registro: '2024-02-28'
+  }
+];
+
+// Mock data para salas
+export const mockSalas = [
+  {
+    id: 1,
+    nombre: 'Auditorio Principal',
+    codigo: 'AUD-001',
+    ubicacion: 'Edificio A - Planta 1',
+    capacidad: 300,
+    tipo: 'Auditorio',
+    equipamiento: 'Proyector 4K, Sistema de sonido, Micrófono inalámbrico, Aire acondicionado',
+    disponible: true,
+    precio_por_hora: 150,
+    caracteristicas: {
+      tiene_proyector: true,
+      tiene_sonido: true,
+      tiene_microfono: true,
+      tiene_aire_acondicionado: true,
+      tiene_wifi: true,
+      es_accesible: true
+    },
+    descripcion: 'Auditorio principal con capacidad para 300 personas, equipado con la última tecnología audiovisual.',
+    foto_url: '/images/auditorio-principal.jpg',
+    contacto_responsable: 'Carlos Martínez - ext. 2001'
+  },
+  {
+    id: 2,
+    nombre: 'Sala de Conferencias Alpha',
+    codigo: 'CONF-A01',
+    ubicacion: 'Edificio B - Planta 2',
+    capacidad: 80,
+    tipo: 'Sala de conferencias',
+    equipamiento: 'Smart TV 65", Sistema de videoconferencia, Mesa redonda, Aire acondicionado',
+    disponible: true,
+    precio_por_hora: 75,
+    caracteristicas: {
+      tiene_proyector: true,
+      tiene_sonido: true,
+      tiene_microfono: true,
+      tiene_aire_acondicionado: true,
+      tiene_wifi: true,
+      es_accesible: true
+    },
+    descripcion: 'Sala moderna ideal para conferencias ejecutivas y presentaciones corporativas.',
+    foto_url: '/images/sala-alpha.jpg',
+    contacto_responsable: 'Laura González - ext. 2002'
+  },
+  {
+    id: 3,
+    nombre: 'Laboratorio de Innovación',
+    codigo: 'LAB-001',
+    ubicacion: 'Edificio C - Planta 3',
+    capacidad: 45,
+    tipo: 'Laboratorio',
+    equipamiento: 'Estaciones de trabajo, Pizarra digital, Sistema colaborativo, Mobiliario flexible',
+    disponible: false,
+    precio_por_hora: 100,
+    caracteristicas: {
+      tiene_proyector: true,
+      tiene_sonido: true,
+      tiene_microfono: false,
+      tiene_aire_acondicionado: true,
+      tiene_wifi: true,
+      es_accesible: true
+    },
+    descripcion: 'Espacio de trabajo colaborativo diseñado para talleres prácticos y sesiones de innovación.',
+    foto_url: '/images/lab-innovacion.jpg',
+    contacto_responsable: 'Miguel Torres - ext. 2003'
+  },
+  {
+    id: 4,
+    nombre: 'Salón Beta',
+    codigo: 'SAL-B01',
+    ubicacion: 'Edificio A - Planta 2',
+    capacidad: 120,
+    tipo: 'Salón',
+    equipamiento: 'Proyector HD, Sistema de audio, Escenario, Iluminación profesional',
+    disponible: true,
+    precio_por_hora: 90,
+    caracteristicas: {
+      tiene_proyector: true,
+      tiene_sonido: true,
+      tiene_microfono: true,
+      tiene_aire_acondicionado: true,
+      tiene_wifi: true,
+      es_accesible: false
+    },
+    descripcion: 'Salón versátil con escenario para presentaciones y eventos académicos medianos.',
+    foto_url: '/images/salon-beta.jpg',
+    contacto_responsable: 'Patricia Vega - ext. 2004'
+  },
+  {
+    id: 5,
+    nombre: 'Aula Magna Virtual',
+    codigo: 'VM-001',
+    ubicacion: 'Edificio D - Planta 1',
+    capacidad: 200,
+    tipo: 'Aula virtual',
+    equipamiento: 'Sistema de streaming, Cámaras 360°, Audio profesional, Plataforma virtual',
+    disponible: true,
+    precio_por_hora: 120,
+    caracteristicas: {
+      tiene_proyector: true,
+      tiene_sonido: true,
+      tiene_microfono: true,
+      tiene_aire_acondicionado: true,
+      tiene_wifi: true,
+      es_accesible: true
+    },
+    descripcion: 'Aula diseñada para eventos híbridos con capacidades de transmisión en vivo.',
+    foto_url: '/images/aula-virtual.jpg',
+    contacto_responsable: 'Daniel Herrera - ext. 2005'
+  }
+];
+
+// Mock data para conferencias
+export const mockConferencias = [
+  {
+    id: 1,
+    titulo: 'El Futuro de la Inteligencia Artificial en la Educación',
+    codigo_evento: 'CONF-2024-001',
+    ponente_id: 1,
+    sala_id: 1,
+    fecha: '2024-09-15',
+    hora_inicio: '09:00',
+    hora_fin: '10:30',
+    duracion: 90,
+    descripcion: 'Exploraremos cómo la IA está transformando los métodos de enseñanza y aprendizaje, desde la personalización del contenido hasta la evaluación automatizada.',
+    categoria: 'Tecnología Educativa',
+    tipo: 'Presencial',
+    estado: 'Confirmada',
+    asistentes_esperados: 280,
+    asistentes_registrados: 245,
+    precio_entrada: 25,
+    idioma: 'Español',
+    nivel: 'Intermedio',
+    etiquetas: 'IA, Educación, Tecnología, Futuro',
+    materiales_necesarios: 'Laptop, Cuaderno',
+    certificacion_disponible: true,
+    horas_certificacion: 1.5,
+    fecha_creacion: '2024-08-01',
+    organizador: 'Departamento de Ciencias de la Computación',
+    requisitosTecnicos: ['Proyector 4K', 'Sistema de audio', 'Conexión a internet']
+  },
+  {
+    id: 2,
+    titulo: 'Desarrollo Frontend con React: Mejores Prácticas 2024',
+    codigo_evento: 'CONF-2024-002',
+    ponente_id: 2,
+    sala_id: 2,
+    fecha: '2024-09-18',
+    hora_inicio: '14:00',
+    hora_fin: '16:00',
+    duracion: 120,
+    descripcion: 'Workshop práctico sobre las últimas tendencias en desarrollo React, incluyendo hooks avanzados, optimización de rendimiento y mejores prácticas de arquitectura.',
+    categoria: 'Desarrollo Web',
+    tipo: 'Híbrido',
+    estado: 'Programada',
+    asistentes_esperados: 70,
+    asistentes_registrados: 58,
+    precio_entrada: 35,
+    idioma: 'Español',
+    nivel: 'Avanzado',
+    etiquetas: 'React, Frontend, JavaScript, Web Development',
+    materiales_necesarios: 'Laptop con Node.js instalado',
+    certificacion_disponible: true,
+    horas_certificacion: 2,
+    fecha_creacion: '2024-08-05',
+    organizador: 'Comunidad de Desarrolladores Web',
+    requisitosTecnicos: ['Smart TV', 'Sistema de videoconferencia', 'Micrófono']
+  },
+  {
+    id: 3,
+    titulo: 'Ciberseguridad en la Era Digital: Amenazas y Defensas',
+    codigo_evento: 'CONF-2024-003',
+    ponente_id: 3,
+    sala_id: 1,
+    fecha: '2024-09-22',
+    hora_inicio: '11:00',
+    hora_fin: '12:30',
+    duracion: 90,
+    descripcion: 'Análisis profundo de las amenazas cibernéticas actuales y estrategias efectivas de defensa para organizaciones modernas.',
+    categoria: 'Ciberseguridad',
+    tipo: 'Virtual',
+    estado: 'Cancelada',
+    asistentes_esperados: 150,
+    asistentes_registrados: 0,
+    precio_entrada: 40,
+    idioma: 'Inglés',
+    nivel: 'Intermedio',
+    etiquetas: 'Ciberseguridad, Hacking, Defensa, Digital',
+    materiales_necesarios: 'Ninguno',
+    certificacion_disponible: false,
+    horas_certificacion: 0,
+    fecha_creacion: '2024-08-10',
+    organizador: 'Instituto de Seguridad Digital',
+    requisitosTecnicos: ['Cámaras 360°', 'Sistema de streaming', 'Plataforma virtual']
+  },
+  {
+    id: 4,
+    titulo: 'Big Data y Analytics: Transformando Decisiones Empresariales',
+    codigo_evento: 'CONF-2024-004',
+    ponente_id: 4,
+    sala_id: 3,
+    fecha: '2024-09-25',
+    hora_inicio: '16:00',
+    hora_fin: '17:30',
+    duracion: 90,
+    descripcion: 'Caso de estudio sobre implementación exitosa de soluciones de big data y analytics en empresas latinoamericanas.',
+    categoria: 'Data Science',
+    tipo: 'Presencial',
+    estado: 'Confirmada',
+    asistentes_esperados: 40,
+    asistentes_registrados: 38,
+    precio_entrada: 30,
+    idioma: 'Español',
+    nivel: 'Intermedio',
+    etiquetas: 'Big Data, Analytics, Business Intelligence, Data Science',
+    materiales_necesarios: 'Laptop con Python',
+    certificacion_disponible: true,
+    horas_certificacion: 1.5,
+    fecha_creacion: '2024-08-12',
+    organizador: 'Centro de Investigación en Data Science',
+    requisitosTecnicos: ['Pizarra digital', 'Estaciones de trabajo', 'Sistema colaborativo']
+  },
+  {
+    id: 5,
+    titulo: 'IoT y Smart Cities: Construyendo el Futuro Urbano',
+    codigo_evento: 'CONF-2024-005',
+    ponente_id: 5,
+    sala_id: 4,
+    fecha: '2024-09-28',
+    hora_inicio: '10:00',
+    hora_fin: '12:00',
+    duracion: 120,
+    descripcion: 'Exploración de tecnologías IoT aplicadas al desarrollo de ciudades inteligentes y sostenibles.',
+    categoria: 'Internet de las Cosas',
+    tipo: 'Híbrido',
+    estado: 'Programada',
+    asistentes_esperados: 100,
+    asistentes_registrados: 75,
+    precio_entrada: 45,
+    idioma: 'Español',
+    nivel: 'Avanzado',
+    etiquetas: 'IoT, Smart Cities, Tecnología, Sostenibilidad',
+    materiales_necesarios: 'Tablet o laptop',
+    certificacion_disponible: true,
+    horas_certificacion: 2,
+    fecha_creacion: '2024-08-15',
+    organizador: 'Laboratorio de Ciudades Inteligentes',
+    requisitosTecnicos: ['Proyector HD', 'Sistema de audio', 'Escenario', 'Iluminación profesional']
+  },
+  {
+    id: 6,
+    titulo: 'Machine Learning Aplicado: De la Teoría a la Práctica',
+    codigo_evento: 'CONF-2024-006',
+    ponente_id: 1,
+    sala_id: 5,
+    fecha: '2024-10-02',
+    hora_inicio: '09:00',
+    hora_fin: '11:00',
+    duracion: 120,
+    descripcion: 'Taller hands-on para implementar algoritmos de machine learning en casos de uso reales.',
+    categoria: 'Machine Learning',
+    tipo: 'Virtual',
+    estado: 'Programada',
+    asistentes_esperados: 180,
+    asistentes_registrados: 156,
+    precio_entrada: 50,
+    idioma: 'Español',
+    nivel: 'Intermedio',
+    etiquetas: 'Machine Learning, Python, AI, Práctica',
+    materiales_necesarios: 'Python instalado, Jupyter Notebook',
+    certificacion_disponible: true,
+    horas_certificacion: 2,
+    fecha_creacion: '2024-08-20',
+    organizador: 'Academia de Inteligencia Artificial',
+    requisitosTecnicos: ['Sistema de streaming', 'Plataforma virtual']
+  }
+];
+
+// Función para obtener datos relacionados
+export const getPonente = (ponenteId) => mockPonentes.find(p => p.id === ponenteId);
+export const getSala = (salaId) => mockSalas.find(s => s.id === salaId);
+
+// Funciones de utilidad
+export const getConferenciasByPonente = (ponenteId) => {
+  return mockConferencias.filter(c => c.ponente_id === ponenteId);
+};
+
+export const getConferenciasBySala = (salaId) => {
+  return mockConferencias.filter(c => c.sala_id === salaId);
+};
+
+export const getConferenciasByFecha = (fecha) => {
+  return mockConferencias.filter(c => c.fecha === fecha);
+};
+
+export const getConferenciasByCategoria = (categoria) => {
+  return mockConferencias.filter(c => c.categoria === categoria);
+};
