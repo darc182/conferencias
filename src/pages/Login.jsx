@@ -43,9 +43,9 @@ const Login = () => {
   };
 
   const demoUsers = [
-    { email: 'admin@conferencias.edu', password: 'conferencias123', role: 'Administrador' },
-    { email: 'organizador@conferencias.edu', password: 'org123', role: 'Organizador' },
-    { email: 'coordinador@conferencias.edu', password: 'coord123', role: 'Coordinador' }
+    { email: 'admin@conferencias.com', password: '123456789', role: 'Administrador Backend' },
+    { email: 'admin@conferencias.edu', password: 'conferencias123', role: 'Administrador Demo' },
+    { email: 'organizador@conferencias.edu', password: 'org123', role: 'Organizador Demo' }
   ];
 
   const fillDemoUser = (user) => {

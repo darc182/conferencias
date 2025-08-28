@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Esta constante se puede cambiar fácilmente cuando el backend esté disponible
-export const API_BASE_URL = 'http://localhost:8000/api';
+// URL del backend real - Puerto 3000
+export const API_BASE_URL = 'http://localhost:3000/api';
 
 // Crear una instancia de axios con configuración por defecto
 const apiClient = axios.create({
@@ -18,9 +18,41 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    console.log('Request config:', {
+      url: config.url,
+      method: config.method,
+      headers: config.headers
+    });
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+// Interceptor para manejar respuestas y errores
+apiClient.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    console.error('API Error:', {
+      status: error.response?.status,
+      data: error.response?.data,
+      message: error.response?.data?.error || error.response?.data?.message,
+      config: {
+        url: error.config?.url,
+        method: error.config?.method
+      }
+    });
+    
+    // Si el token expiró, redirigir al login
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    
+    return Promise.reject(error);
+  }
 );
 
 // Servicios genéricos CRUD para cualquier entidad

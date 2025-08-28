@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect } from 'react';
+import { apiService } from '../services/api';
 
 export const AuthContext = createContext();
 
@@ -15,41 +16,35 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  // Función de inicio de sesión
+  // Función de inicio de sesión con API real
   const login = async (credentials) => {
     try {
-      // En un entorno real, aquí se haría una llamada a la API
-      // Por ahora, simulamos la verificación con datos mock
+      const response = await apiService.auth.login(credentials);
       
-      // Simulamos datos de usuarios para pruebas del sistema de conferencias
-      const mockUsers = [
-        { id: 1, email: 'admin@conferencias.edu', password: 'conferencias123', nombre: 'Admin', apellido: 'Conferencias' },
-        { id: 2, email: 'organizador@conferencias.edu', password: 'org123', nombre: 'María', apellido: 'Organizadora' },
-        { id: 3, email: 'coordinador@conferencias.edu', password: 'coord123', nombre: 'Carlos', apellido: 'Coordinador' }
-      ];
-      
-      const foundUser = mockUsers.find(
-        (u) => u.email === credentials.email && u.password === credentials.password
-      );
-
-      if (foundUser) {
-        // Omitimos la contraseña por seguridad
-        const { password, ...userWithoutPassword } = foundUser;
-        setUser(userWithoutPassword);
-        localStorage.setItem('user', JSON.stringify(userWithoutPassword));
-        return { success: true, user: userWithoutPassword };
+      if (response.token && response.user) {
+        setUser(response.user);
+        return { success: true, user: response.user };
       } else {
-        return { success: false, message: 'Usuario o contraseña incorrectos' };
+        return { success: false, message: 'Credenciales incorrectas' };
       }
     } catch (error) {
-      return { success: false, message: 'Error al iniciar sesión' };
+      console.error('Error en login:', error);
+      
+      // Manejar diferentes tipos de errores
+      if (error.response?.status === 401) {
+        return { success: false, message: 'Usuario o contraseña incorrectos' };
+      } else if (error.response?.status === 404) {
+        return { success: false, message: 'Usuario no encontrado' };
+      } else {
+        return { success: false, message: 'Error de conexión. Verifica que el servidor esté ejecutándose.' };
+      }
     }
   };
 
   // Función de cierre de sesión
   const logout = () => {
+    apiService.auth.logout();
     setUser(null);
-    localStorage.removeItem('user');
   };
 
   return (

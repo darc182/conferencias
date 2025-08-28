@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { mockApiService } from '../services/mockApiService';
+import { apiService } from '../services/api';
 
 const Salas = () => {
   const [salas, setSalas] = useState([]);
@@ -11,12 +11,17 @@ const Salas = () => {
   const [filterDisponible, setFilterDisponible] = useState('');
   const [formData, setFormData] = useState({
     nombre: '',
+    codigo: '',
     ubicacion: '',
     capacidad: '',
     tipo: '',
-    equipamiento: [],
+    equipamiento: '',
     disponible: true,
-    descripcion: ''
+    precio_por_hora: 0,
+    caracteristicas: {},
+    descripcion: '',
+    foto_url: '',
+    contacto_responsable: ''
   });
 
   useEffect(() => {
@@ -26,10 +31,11 @@ const Salas = () => {
   const loadSalas = async () => {
     setLoading(true);
     try {
-      const data = await mockApiService.getSalas();
-      setSalas(data);
+      const response = await apiService.getAll('salas');
+      setSalas(response.data || response.salas || response);
     } catch (error) {
       console.error('Error al cargar salas:', error);
+      setSalas([]);
     }
     setLoading(false);
   };
@@ -37,28 +43,52 @@ const Salas = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Convertir equipamiento de array a string si es necesario
+      const equipamientoString = Array.isArray(formData.equipamiento) 
+        ? formData.equipamiento.join(', ') 
+        : formData.equipamiento;
+
       const dataToSubmit = {
         ...formData,
-        capacidad: parseInt(formData.capacidad)
+        capacidad: parseInt(formData.capacidad),
+        precio_por_hora: parseFloat(formData.precio_por_hora) || 0,
+        equipamiento: equipamientoString,
+        caracteristicas: typeof formData.caracteristicas === 'string' 
+          ? JSON.parse(formData.caracteristicas || '{}') 
+          : formData.caracteristicas
       };
       
       if (editingSala) {
-        await mockApiService.updateSala(editingSala.id, dataToSubmit);
+        await apiService.update('salas', editingSala.id, dataToSubmit);
+        alert('✅ Sala actualizada exitosamente');
       } else {
-        await mockApiService.createSala(dataToSubmit);
+        await apiService.create('salas', dataToSubmit);
+        alert('✅ Sala creada exitosamente');
       }
       loadSalas();
       resetForm();
     } catch (error) {
       console.error('Error al guardar sala:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Error desconocido';
+      alert('❌ Error al guardar sala: ' + errorMessage);
     }
   };
 
   const handleEdit = (sala) => {
     setEditingSala(sala);
     setFormData({
-      ...sala,
-      capacidad: sala.capacidad.toString()
+      nombre: sala.nombre,
+      codigo: sala.codigo,
+      ubicacion: sala.ubicacion,
+      capacidad: sala.capacidad.toString(),
+      tipo: sala.tipo,
+      equipamiento: sala.equipamiento || '',
+      disponible: sala.disponible,
+      precio_por_hora: sala.precio_por_hora || 0,
+      caracteristicas: sala.caracteristicas || {},
+      descripcion: sala.descripcion || '',
+      foto_url: sala.foto_url || '',
+      contacto_responsable: sala.contacto_responsable || ''
     });
     setShowModal(true);
   };
@@ -66,10 +96,29 @@ const Salas = () => {
   const handleDelete = async (id) => {
     if (window.confirm('¿Está seguro de eliminar esta sala?')) {
       try {
-        await mockApiService.deleteSala(id);
+        await apiService.delete('salas', id);
+        alert('✅ Sala eliminada exitosamente');
         loadSalas();
       } catch (error) {
-        console.error('Error al eliminar sala:', error);
+        console.error('Error completo:', error);
+        console.error('Response data:', error.response?.data);
+        
+        // Extraer el mensaje del servidor
+        let errorMessage = 'Error desconocido';
+        
+        if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        if (error.response?.status === 400) {
+          alert(`⚠️ No se puede eliminar:\n\n${errorMessage}\n\nEsto es normal si la sala tiene conferencias asociadas.`);
+        } else {
+          alert(`❌ Error al eliminar sala:\n\n${errorMessage}`);
+        }
       }
     }
   };
@@ -77,12 +126,17 @@ const Salas = () => {
   const resetForm = () => {
     setFormData({
       nombre: '',
+      codigo: '',
       ubicacion: '',
       capacidad: '',
       tipo: '',
-      equipamiento: [],
+      equipamiento: '',
       disponible: true,
-      descripcion: ''
+      precio_por_hora: 0,
+      caracteristicas: {},
+      descripcion: '',
+      foto_url: '',
+      contacto_responsable: ''
     });
     setEditingSala(null);
     setShowModal(false);
@@ -95,28 +149,6 @@ const Salas = () => {
       [name]: type === 'checkbox' ? checked : value
     });
   };
-
-  const handleEquipamientoChange = (equipo) => {
-    const newEquipamiento = formData.equipamiento.includes(equipo)
-      ? formData.equipamiento.filter(e => e !== equipo)
-      : [...formData.equipamiento, equipo];
-    
-    setFormData({
-      ...formData,
-      equipamiento: newEquipamiento
-    });
-  };
-
-  const equipamientoOptions = [
-    'Proyector',
-    'Sistema de audio',
-    'Micrófono',
-    'Pizarra',
-    'Internet WiFi',
-    'Aire acondicionado',
-    'Cámara de video',
-    'Sistema de videoconferencia'
-  ];
 
   const tipos = [...new Set(salas.map(s => s.tipo))];
   
@@ -249,18 +281,21 @@ const Salas = () => {
                   <small className="text-muted d-block mb-2">Equipamiento:</small>
                   <div className="d-flex flex-wrap gap-1">
                     {(() => {
-                      const equipos = sala.equipamiento.split(', ');
+                      const equipos = sala.equipamiento ? sala.equipamiento.split(', ') : [];
                       return (
                         <>
                           {equipos.slice(0, 3).map((equipo, index) => (
                             <span key={index} className="badge bg-primary bg-opacity-10 text-primary">
-                              {equipo}
+                              {equipo.trim()}
                             </span>
                           ))}
                           {equipos.length > 3 && (
                             <span className="badge bg-secondary">
                               +{equipos.length - 3} más
                             </span>
+                          )}
+                          {equipos.length === 0 && (
+                            <span className="badge bg-light text-muted">Sin equipamiento</span>
                           )}
                         </>
                       );
@@ -335,6 +370,19 @@ const Salas = () => {
                       />
                     </div>
                     <div className="col-md-6">
+                      <label htmlFor="codigo" className="form-label">Código *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="codigo"
+                        name="codigo"
+                        value={formData.codigo}
+                        onChange={handleChange}
+                        placeholder="Ej: AUD-001"
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
                       <label htmlFor="ubicacion" className="form-label">Ubicación *</label>
                       <input
                         type="text"
@@ -372,31 +420,60 @@ const Salas = () => {
                         <option value="">Seleccionar tipo</option>
                         <option value="Auditorio">Auditorio</option>
                         <option value="Sala de conferencias">Sala de conferencias</option>
-                        <option value="Aula magna">Aula magna</option>
-                        <option value="Sala de reuniones">Sala de reuniones</option>
-                        <option value="Teatro">Teatro</option>
+                        <option value="Laboratorio">Laboratorio</option>
+                        <option value="Salón">Salón</option>
+                        <option value="Aula virtual">Aula virtual</option>
                       </select>
                     </div>
+                    <div className="col-md-6">
+                      <label htmlFor="precio_por_hora" className="form-label">Precio por Hora</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="precio_por_hora"
+                        name="precio_por_hora"
+                        value={formData.precio_por_hora}
+                        onChange={handleChange}
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
                     <div className="col-12">
-                      <label className="form-label">Equipamiento</label>
-                      <div className="row g-2">
-                        {equipamientoOptions.map(equipo => (
-                          <div key={equipo} className="col-md-6">
-                            <div className="form-check">
-                              <input
-                                className="form-check-input"
-                                type="checkbox"
-                                id={equipo}
-                                checked={formData.equipamiento.includes(equipo)}
-                                onChange={() => handleEquipamientoChange(equipo)}
-                              />
-                              <label className="form-check-label" htmlFor={equipo}>
-                                {equipo}
-                              </label>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      <label htmlFor="equipamiento" className="form-label">Equipamiento</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="equipamiento"
+                        name="equipamiento"
+                        value={formData.equipamiento}
+                        onChange={handleChange}
+                        placeholder="Ej: Proyector 4K, Sistema de sonido, Micrófono"
+                      />
+                      <div className="form-text">Separa cada elemento con coma</div>
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="contacto_responsable" className="form-label">Contacto Responsable</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="contacto_responsable"
+                        name="contacto_responsable"
+                        value={formData.contacto_responsable}
+                        onChange={handleChange}
+                        placeholder="Nombre - ext. 1234"
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="foto_url" className="form-label">URL de Foto</label>
+                      <input
+                        type="url"
+                        className="form-control"
+                        id="foto_url"
+                        name="foto_url"
+                        value={formData.foto_url}
+                        onChange={handleChange}
+                        placeholder="https://..."
+                      />
                     </div>
                     <div className="col-12">
                       <label htmlFor="descripcion" className="form-label">Descripción</label>

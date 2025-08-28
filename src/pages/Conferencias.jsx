@@ -1,7 +1,37 @@
 import { useState, useEffect } from 'react';
-import { mockApiService } from '../services/mockApiService';
+import { apiService } from '../services/api';
 
 const Conferencias = () => {
+  const handleDelete = async (id) => {
+    if (window.confirm('¿Está seguro de eliminar esta conferencia?')) {
+      try {
+        await apiService.delete('conferencias', id);
+        alert('✅ Conferencia eliminada exitosamente');
+        loadData();
+      } catch (error) {
+        console.error('Error completo:', error);
+        console.error('Response data:', error.response?.data);
+        
+        // Extraer el mensaje del servidor
+        let errorMessage = 'Error desconocido';
+        
+        if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        if (error.response?.status === 400) {
+          alert(`⚠️ No se puede eliminar:\n\n${errorMessage}\n\nEsto es normal si la conferencia tiene registros de asistentes.`);
+        } else {
+          alert(`❌ Error al eliminar conferencia:\n\n${errorMessage}`);
+        }
+      }
+    }
+  };
+
   const [conferencias, setConferencias] = useState([]);
   const [ponentes, setPonentes] = useState([]);
   const [salas, setSalas] = useState([]);
@@ -13,16 +43,27 @@ const Conferencias = () => {
   const [filterCategoria, setFilterCategoria] = useState('');
   const [formData, setFormData] = useState({
     titulo: '',
-    descripcion: '',
+    codigo_evento: '',
+    ponente_id: '',
+    sala_id: '',
     fecha: '',
-    horaInicio: '',
-    horaFin: '',
-    ponenteId: '',
-    salaId: '',
+    hora_inicio: '',
+    hora_fin: '',
+    duracion: 0,
+    descripcion: '',
     categoria: '',
-    estado: 'programada',
-    capacidadMaxima: '',
-    requisitosTecnicos: []
+    tipo: 'Presencial',
+    estado: 'Programada',
+    asistentes_esperados: 0,
+    precio_entrada: 0,
+    idioma: 'Español',
+    nivel: 'Intermedio',
+    etiquetas: '',
+    materiales_necesarios: '',
+    certificacion_disponible: false,
+    horas_certificacion: 0,
+    organizador: '',
+    requisitos_tecnicos: []
   });
 
   useEffect(() => {
@@ -32,16 +73,20 @@ const Conferencias = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [conferenciasData, ponentesData, salasData] = await Promise.all([
-        mockApiService.getConferencias(),
-        mockApiService.getPonentes(),
-        mockApiService.getSalas()
+      const [conferenciasResponse, ponentesResponse, salasResponse] = await Promise.all([
+        apiService.getAll('conferencias'),
+        apiService.getAll('ponentes'),
+        apiService.getAll('salas')
       ]);
-      setConferencias(conferenciasData);
-      setPonentes(ponentesData);
-      setSalas(salasData);
+      
+      setConferencias(conferenciasResponse.data || conferenciasResponse.conferencias || conferenciasResponse);
+      setPonentes(ponentesResponse.data || ponentesResponse.ponentes || ponentesResponse);
+      setSalas(salasResponse.data || salasResponse.salas || salasResponse);
     } catch (error) {
       console.error('Error al cargar datos:', error);
+      setConferencias([]);
+      setPonentes([]);
+      setSalas([]);
     }
     setLoading(false);
   };
@@ -49,56 +94,89 @@ const Conferencias = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Calcular duración en minutos
+      const inicio = new Date(`1970-01-01T${formData.hora_inicio}`);
+      const fin = new Date(`1970-01-01T${formData.hora_fin}`);
+      const duracionMinutos = (fin - inicio) / (1000 * 60);
+
       const dataToSubmit = {
         ...formData,
-        capacidadMaxima: parseInt(formData.capacidadMaxima) || 0
+        duracion: duracionMinutos,
+        asistentes_esperados: parseInt(formData.asistentes_esperados) || 0,
+        precio_entrada: parseFloat(formData.precio_entrada) || 0,
+        horas_certificacion: parseFloat(formData.horas_certificacion) || 0,
+        requisitos_tecnicos: formData.requisitos_tecnicos
       };
       
       if (editingConferencia) {
-        await mockApiService.updateConferencia(editingConferencia.id, dataToSubmit);
+        await apiService.update('conferencias', editingConferencia.id, dataToSubmit);
+        alert('✅ Conferencia actualizada exitosamente');
       } else {
-        await mockApiService.createConferencia(dataToSubmit);
+        await apiService.create('conferencias', dataToSubmit);
+        alert('✅ Conferencia creada exitosamente');
       }
       loadData();
       resetForm();
     } catch (error) {
       console.error('Error al guardar conferencia:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Error desconocido';
+      alert('❌ Error al guardar conferencia: ' + errorMessage);
     }
   };
 
   const handleEdit = (conferencia) => {
     setEditingConferencia(conferencia);
     setFormData({
-      ...conferencia,
-      capacidadMaxima: conferencia.capacidadMaxima.toString()
+      titulo: conferencia.titulo,
+      codigo_evento: conferencia.codigo_evento,
+      ponente_id: conferencia.ponente_id,
+      sala_id: conferencia.sala_id,
+      fecha: conferencia.fecha,
+      hora_inicio: conferencia.hora_inicio,
+      hora_fin: conferencia.hora_fin,
+      duracion: conferencia.duracion || 0,
+      descripcion: conferencia.descripcion || '',
+      categoria: conferencia.categoria,
+      tipo: conferencia.tipo || 'Presencial',
+      estado: conferencia.estado || 'Programada',
+      asistentes_esperados: conferencia.asistentes_esperados || 0,
+      precio_entrada: conferencia.precio_entrada || 0,
+      idioma: conferencia.idioma || 'Español',
+      nivel: conferencia.nivel || 'Intermedio',
+      etiquetas: conferencia.etiquetas || '',
+      materiales_necesarios: conferencia.materiales_necesarios || '',
+      certificacion_disponible: conferencia.certificacion_disponible || false,
+      horas_certificacion: conferencia.horas_certificacion || 0,
+      organizador: conferencia.organizador || '',
+      requisitos_tecnicos: conferencia.requisitos_tecnicos || []
     });
     setShowModal(true);
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('¿Está seguro de eliminar esta conferencia?')) {
-      try {
-        await mockApiService.deleteConferencia(id);
-        loadData();
-      } catch (error) {
-        console.error('Error al eliminar conferencia:', error);
-      }
-    }
   };
 
   const resetForm = () => {
     setFormData({
       titulo: '',
-      descripcion: '',
+      codigo_evento: '',
+      ponente_id: '',
+      sala_id: '',
       fecha: '',
-      horaInicio: '',
-      horaFin: '',
-      ponenteId: '',
-      salaId: '',
+      hora_inicio: '',
+      hora_fin: '',
+      duracion: 0,
+      descripcion: '',
       categoria: '',
-      estado: 'programada',
-      capacidadMaxima: '',
-      requisitosTecnicos: []
+      tipo: 'Presencial',
+      estado: 'Programada',
+      asistentes_esperados: 0,
+      precio_entrada: 0,
+      idioma: 'Español',
+      nivel: 'Intermedio',
+      etiquetas: '',
+      materiales_necesarios: '',
+      certificacion_disponible: false,
+      horas_certificacion: 0,
+      organizador: '',
+      requisitos_tecnicos: []
     });
     setEditingConferencia(null);
     setShowModal(false);
@@ -113,18 +191,18 @@ const Conferencias = () => {
   };
 
   const handleRequisitoTecnicoChange = (requisito) => {
-    const newRequisitos = formData.requisitosTecnicos.includes(requisito)
-      ? formData.requisitosTecnicos.filter(r => r !== requisito)
-      : [...formData.requisitosTecnicos, requisito];
+    const newRequisitos = formData.requisitos_tecnicos.includes(requisito)
+      ? formData.requisitos_tecnicos.filter(r => r !== requisito)
+      : [...formData.requisitos_tecnicos, requisito];
     
     setFormData({
       ...formData,
-      requisitosTecnicos: newRequisitos
+      requisitos_tecnicos: newRequisitos
     });
   };
 
   const requisitosTecnicos = [
-    'Proyector',
+    'Proyector 4K',
     'Sistema de audio',
     'Micrófono inalámbrico',
     'Conexión a internet',
@@ -149,10 +227,11 @@ const Conferencias = () => {
 
   const getEstadoColor = (estado) => {
     const colores = {
-      'programada': 'primary',
-      'en-curso': 'success',
-      'finalizada': 'secondary',
-      'cancelada': 'danger'
+      'Programada': 'primary',
+      'Confirmada': 'info',
+      'En curso': 'success',
+      'Completada': 'secondary',
+      'Cancelada': 'danger'
     };
     return colores[estado] || 'secondary';
   };
@@ -222,10 +301,11 @@ const Conferencias = () => {
                 onChange={(e) => setFilterEstado(e.target.value)}
               >
                 <option value="">Todos los estados</option>
-                <option value="programada">Programada</option>
-                <option value="en-curso">En curso</option>
-                <option value="finalizada">Finalizada</option>
-                <option value="cancelada">Cancelada</option>
+                <option value="Programada">Programada</option>
+                <option value="Confirmada">Confirmada</option>
+                <option value="En curso">En curso</option>
+                <option value="Completada">Completada</option>
+                <option value="Cancelada">Cancelada</option>
               </select>
             </div>
             <div className="col-md-3">
@@ -254,8 +334,8 @@ const Conferencias = () => {
       {/* Lista de Conferencias */}
       <div className="row g-4">
         {filteredConferencias.map(conferencia => {
-          const ponente = getPonente(conferencia.ponenteId);
-          const sala = getSala(conferencia.salaId);
+          const ponente = getPonente(conferencia.ponente_id);
+          const sala = getSala(conferencia.sala_id);
           
           return (
             <div key={conferencia.id} className="col-lg-6 col-xl-4">
@@ -269,7 +349,7 @@ const Conferencias = () => {
                       </span>
                     </div>
                     <span className={`badge bg-${getEstadoColor(conferencia.estado)}`}>
-                      {conferencia.estado.replace('-', ' ')}
+                      {conferencia.estado}
                     </span>
                   </div>
                   
@@ -280,7 +360,7 @@ const Conferencias = () => {
                     </p>
                     <p className="text-muted small mb-2">
                       <i className="bi bi-clock me-2"></i>
-                      {conferencia.horaInicio} - {conferencia.horaFin}
+                      {conferencia.hora_inicio} - {conferencia.hora_fin}
                     </p>
                     {ponente && (
                       <p className="text-muted small mb-2">
@@ -302,18 +382,18 @@ const Conferencias = () => {
                       : conferencia.descripcion || 'Sin descripción disponible'}
                   </p>
                   
-                  {(conferencia.requisitosTecnicos && conferencia.requisitosTecnicos.length > 0) && (
+                  {(conferencia.requisitos_tecnicos && conferencia.requisitos_tecnicos.length > 0) && (
                     <div className="mb-3">
                       <small className="text-muted d-block mb-1">Requisitos técnicos:</small>
                       <div className="d-flex flex-wrap gap-1">
-                        {conferencia.requisitosTecnicos.slice(0, 2).map(requisito => (
+                        {conferencia.requisitos_tecnicos.slice(0, 2).map(requisito => (
                           <span key={requisito} className="badge bg-secondary bg-opacity-25 text-secondary">
                             {requisito}
                           </span>
                         ))}
-                        {conferencia.requisitosTecnicos.length > 2 && (
+                        {conferencia.requisitos_tecnicos.length > 2 && (
                           <span className="badge bg-secondary">
-                            +{conferencia.requisitosTecnicos.length - 2}
+                            +{conferencia.requisitos_tecnicos.length - 2}
                           </span>
                         )}
                       </div>
@@ -380,6 +460,19 @@ const Conferencias = () => {
                       />
                     </div>
                     <div className="col-md-4">
+                      <label htmlFor="codigo_evento" className="form-label">Código del Evento *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="codigo_evento"
+                        name="codigo_evento"
+                        value={formData.codigo_evento}
+                        onChange={handleChange}
+                        placeholder="CONF-2025-001"
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
                       <label htmlFor="categoria" className="form-label">Categoría *</label>
                       <input
                         type="text"
@@ -389,6 +482,18 @@ const Conferencias = () => {
                         value={formData.categoria}
                         onChange={handleChange}
                         required
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="organizador" className="form-label">Organizador</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="organizador"
+                        name="organizador"
+                        value={formData.organizador}
+                        onChange={handleChange}
+                        placeholder="Departamento o institución"
                       />
                     </div>
                     <div className="col-12">
@@ -416,36 +521,36 @@ const Conferencias = () => {
                       />
                     </div>
                     <div className="col-md-4">
-                      <label htmlFor="horaInicio" className="form-label">Hora de Inicio *</label>
+                      <label htmlFor="hora_inicio" className="form-label">Hora de Inicio *</label>
                       <input
                         type="time"
                         className="form-control"
-                        id="horaInicio"
-                        name="horaInicio"
-                        value={formData.horaInicio}
+                        id="hora_inicio"
+                        name="hora_inicio"
+                        value={formData.hora_inicio}
                         onChange={handleChange}
                         required
                       />
                     </div>
                     <div className="col-md-4">
-                      <label htmlFor="horaFin" className="form-label">Hora de Fin *</label>
+                      <label htmlFor="hora_fin" className="form-label">Hora de Fin *</label>
                       <input
                         type="time"
                         className="form-control"
-                        id="horaFin"
-                        name="horaFin"
-                        value={formData.horaFin}
+                        id="hora_fin"
+                        name="hora_fin"
+                        value={formData.hora_fin}
                         onChange={handleChange}
                         required
                       />
                     </div>
                     <div className="col-md-6">
-                      <label htmlFor="ponenteId" className="form-label">Ponente *</label>
+                      <label htmlFor="ponente_id" className="form-label">Ponente *</label>
                       <select
                         className="form-select"
-                        id="ponenteId"
-                        name="ponenteId"
-                        value={formData.ponenteId}
+                        id="ponente_id"
+                        name="ponente_id"
+                        value={formData.ponente_id}
                         onChange={handleChange}
                         required
                       >
@@ -458,12 +563,12 @@ const Conferencias = () => {
                       </select>
                     </div>
                     <div className="col-md-6">
-                      <label htmlFor="salaId" className="form-label">Sala *</label>
+                      <label htmlFor="sala_id" className="form-label">Sala *</label>
                       <select
                         className="form-select"
-                        id="salaId"
-                        name="salaId"
-                        value={formData.salaId}
+                        id="sala_id"
+                        name="sala_id"
+                        value={formData.sala_id}
                         onChange={handleChange}
                         required
                       >
@@ -475,7 +580,21 @@ const Conferencias = () => {
                         ))}
                       </select>
                     </div>
-                    <div className="col-md-6">
+                    <div className="col-md-4">
+                      <label htmlFor="tipo" className="form-label">Tipo</label>
+                      <select
+                        className="form-select"
+                        id="tipo"
+                        name="tipo"
+                        value={formData.tipo}
+                        onChange={handleChange}
+                      >
+                        <option value="Presencial">Presencial</option>
+                        <option value="Virtual">Virtual</option>
+                        <option value="Híbrido">Híbrido</option>
+                      </select>
+                    </div>
+                    <div className="col-md-4">
                       <label htmlFor="estado" className="form-label">Estado</label>
                       <select
                         className="form-select"
@@ -484,22 +603,116 @@ const Conferencias = () => {
                         value={formData.estado}
                         onChange={handleChange}
                       >
-                        <option value="programada">Programada</option>
-                        <option value="en-curso">En curso</option>
-                        <option value="finalizada">Finalizada</option>
-                        <option value="cancelada">Cancelada</option>
+                        <option value="Programada">Programada</option>
+                        <option value="Confirmada">Confirmada</option>
+                        <option value="En curso">En curso</option>
+                        <option value="Completada">Completada</option>
+                        <option value="Cancelada">Cancelada</option>
                       </select>
                     </div>
-                    <div className="col-md-6">
-                      <label htmlFor="capacidadMaxima" className="form-label">Capacidad Máxima</label>
+                    <div className="col-md-4">
+                      <label htmlFor="nivel" className="form-label">Nivel</label>
+                      <select
+                        className="form-select"
+                        id="nivel"
+                        name="nivel"
+                        value={formData.nivel}
+                        onChange={handleChange}
+                      >
+                        <option value="Básico">Básico</option>
+                        <option value="Intermedio">Intermedio</option>
+                        <option value="Avanzado">Avanzado</option>
+                      </select>
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="asistentes_esperados" className="form-label">Asistentes Esperados</label>
                       <input
                         type="number"
                         className="form-control"
-                        id="capacidadMaxima"
-                        name="capacidadMaxima"
-                        value={formData.capacidadMaxima}
+                        id="asistentes_esperados"
+                        name="asistentes_esperados"
+                        value={formData.asistentes_esperados}
                         onChange={handleChange}
-                        min="1"
+                        min="0"
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="precio_entrada" className="form-label">Precio de Entrada</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="precio_entrada"
+                        name="precio_entrada"
+                        value={formData.precio_entrada}
+                        onChange={handleChange}
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="idioma" className="form-label">Idioma</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="idioma"
+                        name="idioma"
+                        value={formData.idioma}
+                        onChange={handleChange}
+                        placeholder="Español"
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="etiquetas" className="form-label">Etiquetas</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="etiquetas"
+                        name="etiquetas"
+                        value={formData.etiquetas}
+                        onChange={handleChange}
+                        placeholder="IA, Tecnología, Educación"
+                      />
+                      <div className="form-text">Separa las etiquetas con comas</div>
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="materiales_necesarios" className="form-label">Materiales Necesarios</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="materiales_necesarios"
+                        name="materiales_necesarios"
+                        value={formData.materiales_necesarios}
+                        onChange={handleChange}
+                        placeholder="Laptop, Cuaderno"
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <div className="form-check mt-4">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          id="certificacion_disponible"
+                          name="certificacion_disponible"
+                          checked={formData.certificacion_disponible}
+                          onChange={(e) => setFormData({...formData, certificacion_disponible: e.target.checked})}
+                        />
+                        <label className="form-check-label" htmlFor="certificacion_disponible">
+                          Certificación disponible
+                        </label>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="horas_certificacion" className="form-label">Horas de Certificación</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="horas_certificacion"
+                        name="horas_certificacion"
+                        value={formData.horas_certificacion}
+                        onChange={handleChange}
+                        min="0"
+                        step="0.5"
+                        disabled={!formData.certificacion_disponible}
                       />
                     </div>
                     <div className="col-12">
@@ -512,7 +725,7 @@ const Conferencias = () => {
                                 className="form-check-input"
                                 type="checkbox"
                                 id={requisito}
-                                checked={formData.requisitosTecnicos.includes(requisito)}
+                                checked={formData.requisitos_tecnicos.includes(requisito)}
                                 onChange={() => handleRequisitoTecnicoChange(requisito)}
                               />
                               <label className="form-check-label" htmlFor={requisito}>

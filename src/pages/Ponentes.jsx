@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { mockApiService } from '../services/mockApiService';
+import { apiService } from '../services/api';
 
 const Ponentes = () => {
   const [ponentes, setPonentes] = useState([]);
@@ -9,14 +9,21 @@ const Ponentes = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEspecialidad, setFilterEspecialidad] = useState('');
   const [formData, setFormData] = useState({
+    cedula: '',
     nombre: '',
     apellido: '',
     email: '',
     telefono: '',
-    institucion: '',
     especialidad: '',
     biografia: '',
-    disponible: true
+    institucion: '',
+    cargo: '',
+    pais: '',
+    experiencia_anos: 0,
+    conferencias_impartidas: 0,
+    idiomas: '',
+    disponible: true,
+    tarifa_por_evento: 0
   });
 
   useEffect(() => {
@@ -26,10 +33,11 @@ const Ponentes = () => {
   const loadPonentes = async () => {
     setLoading(true);
     try {
-      const data = await mockApiService.getPonentes();
-      setPonentes(data);
+      const response = await apiService.getAll('ponentes');
+      setPonentes(response.data || response.ponentes || response);
     } catch (error) {
       console.error('Error al cargar ponentes:', error);
+      setPonentes([]);
     }
     setLoading(false);
   };
@@ -38,44 +46,92 @@ const Ponentes = () => {
     e.preventDefault();
     try {
       if (editingPonente) {
-        await mockApiService.updatePonente(editingPonente.id, formData);
+        await apiService.update('ponentes', editingPonente.id, formData);
+        alert('✅ Ponente actualizado exitosamente');
       } else {
-        await mockApiService.createPonente(formData);
+        await apiService.create('ponentes', formData);
+        alert('✅ Ponente creado exitosamente');
       }
       loadPonentes();
       resetForm();
     } catch (error) {
       console.error('Error al guardar ponente:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Error desconocido';
+      alert('❌ Error al guardar ponente: ' + errorMessage);
     }
   };
 
   const handleEdit = (ponente) => {
     setEditingPonente(ponente);
-    setFormData(ponente);
+    setFormData({
+      cedula: ponente.cedula,
+      nombre: ponente.nombre,
+      apellido: ponente.apellido,
+      email: ponente.email,
+      telefono: ponente.telefono || '',
+      especialidad: ponente.especialidad,
+      biografia: ponente.biografia || '',
+      institucion: ponente.institucion,
+      cargo: ponente.cargo || '',
+      pais: ponente.pais || '',
+      experiencia_anos: ponente.experiencia_anos || 0,
+      conferencias_impartidas: ponente.conferencias_impartidas || 0,
+      idiomas: ponente.idiomas || '',
+      disponible: ponente.disponible,
+      tarifa_por_evento: ponente.tarifa_por_evento || 0
+    });
     setShowModal(true);
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('¿Está seguro de eliminar este ponente?')) {
       try {
-        await mockApiService.deletePonente(id);
+        await apiService.delete('ponentes', id);
+        alert('✅ Ponente eliminado exitosamente');
         loadPonentes();
       } catch (error) {
-        console.error('Error al eliminar ponente:', error);
+        console.error('Error completo:', error);
+        console.error('Response data:', error.response?.data);
+        console.error('Response status:', error.response?.status);
+        
+        // Extraer el mensaje del servidor
+        let errorMessage = 'Error desconocido';
+        
+        if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        // Mostrar alert con información detallada
+        if (error.response?.status === 400) {
+          alert(`⚠️ No se puede eliminar:\n\n${errorMessage}\n\nEsto es normal si el ponente tiene conferencias asociadas.`);
+        } else {
+          alert(`❌ Error al eliminar ponente:\n\n${errorMessage}`);
+        }
       }
     }
   };
 
   const resetForm = () => {
     setFormData({
+      cedula: '',
       nombre: '',
       apellido: '',
       email: '',
       telefono: '',
-      institucion: '',
       especialidad: '',
       biografia: '',
-      disponible: true
+      institucion: '',
+      cargo: '',
+      pais: '',
+      experiencia_anos: 0,
+      conferencias_impartidas: 0,
+      idiomas: '',
+      disponible: true,
+      tarifa_por_evento: 0
     });
     setEditingPonente(null);
     setShowModal(false);
@@ -263,6 +319,30 @@ const Ponentes = () => {
                 <div className="modal-body">
                   <div className="row g-3">
                     <div className="col-md-6">
+                      <label htmlFor="cedula" className="form-label">Cédula *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="cedula"
+                        name="cedula"
+                        value={formData.cedula}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="especialidad" className="form-label">Especialidad *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="especialidad"
+                        name="especialidad"
+                        value={formData.especialidad}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
                       <label htmlFor="nombre" className="form-label">Nombre *</label>
                       <input
                         type="text"
@@ -322,15 +402,74 @@ const Ponentes = () => {
                       />
                     </div>
                     <div className="col-md-6">
-                      <label htmlFor="especialidad" className="form-label">Especialidad *</label>
+                      <label htmlFor="cargo" className="form-label">Cargo</label>
                       <input
                         type="text"
                         className="form-control"
-                        id="especialidad"
-                        name="especialidad"
-                        value={formData.especialidad}
+                        id="cargo"
+                        name="cargo"
+                        value={formData.cargo}
                         onChange={handleChange}
-                        required
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="pais" className="form-label">País</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="pais"
+                        name="pais"
+                        value={formData.pais}
+                        onChange={handleChange}
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="experiencia_anos" className="form-label">Años de Experiencia</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="experiencia_anos"
+                        name="experiencia_anos"
+                        value={formData.experiencia_anos}
+                        onChange={handleChange}
+                        min="0"
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label htmlFor="tarifa_por_evento" className="form-label">Tarifa por Evento</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="tarifa_por_evento"
+                        name="tarifa_por_evento"
+                        value={formData.tarifa_por_evento}
+                        onChange={handleChange}
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="idiomas" className="form-label">Idiomas</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        id="idiomas"
+                        name="idiomas"
+                        value={formData.idiomas}
+                        onChange={handleChange}
+                        placeholder="Ej: Español, Inglés, Francés"
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="conferencias_impartidas" className="form-label">Conferencias Impartidas</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="conferencias_impartidas"
+                        name="conferencias_impartidas"
+                        value={formData.conferencias_impartidas}
+                        onChange={handleChange}
+                        min="0"
                       />
                     </div>
                     <div className="col-12">
